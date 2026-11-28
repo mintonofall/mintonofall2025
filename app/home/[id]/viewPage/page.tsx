@@ -51,7 +51,7 @@ const renderPlayer = (
             )}
             <span className="text-xs sm:text-sm font-medium text-gray-800 whitespace-nowrap overflow-hidden text-ellipsis w-full text-center">
                 {player.name}
-                {showGrade && player.grade && <span className="text-gray-500"> {player.grade}조</span>}
+                {showGrade && player.grade && <span className="text-gray-500"> {player.grade}</span>}
             </span>
         </div>
     );
