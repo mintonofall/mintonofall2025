@@ -16,8 +16,14 @@ import { createMemberMessage, getMyMemberMessages, deleteMemberMessage } from "@
 import Link from "next/link";
 import handleLogin from "./action";
 import { placeBet, getBettedMatchIds, getBettingHistory } from "./bettingAction";
+import PlayerHistoryModal from "../PlayerHistoryModal";
 
-const renderPlayer = (player: any, isSelected: boolean = false, onClick?: () => void) => {
+const renderPlayer = (
+    player: any,
+    isSelected: boolean = false,
+    onClick?: () => void,
+    showGrade: boolean = false,
+) => {
     if (!player)
         return (
             <div className="bg-white border p-1 rounded shadow-sm flex items-center justify-center text-gray-300 h-full min-h-[60px]">
@@ -45,6 +51,7 @@ const renderPlayer = (player: any, isSelected: boolean = false, onClick?: () => 
             )}
             <span className="text-xs sm:text-sm font-medium text-gray-800 whitespace-nowrap overflow-hidden text-ellipsis w-full text-center">
                 {player.name}
+                {showGrade && player.grade && <span className="text-gray-500"> {player.grade}조</span>}
             </span>
         </div>
     );
@@ -89,6 +96,10 @@ export default function ViewPage({ params }: { params: Promise<{ id: string }> }
         isPending: boolean;
     } | null>(null);
     const [isRequestingJoin, setIsRequestingJoin] = useState(false);
+    const [historyModal, setHistoryModal] = useState<{ isOpen: boolean; player: any | null }>({
+        isOpen: false,
+        player: null,
+    });
 
     // KST 기준 오늘 날짜 (게임 리뷰 페이지 경로에 사용)
     const todayDateString = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().split("T")[0];
@@ -517,8 +528,9 @@ export default function ViewPage({ params }: { params: Promise<{ id: string }> }
                     </>
                 )}
                 </div>
+                {/* 모니터처럼 화면이 넓을 때는 개인용 가입요청/메시지 칸을 숨겨 공용 화면을 깔끔하게 보여줍니다. */}
                 {user && membershipStatus && !membershipStatus.isOwner && !membershipStatus.isJoined && (
-                    <div className="mx-4 mb-3 flex items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded px-3 py-2">
+                    <div className="lg:hidden mx-4 mb-3 flex items-center justify-between gap-2 bg-blue-50 border border-blue-200 rounded px-3 py-2">
                         <span className="text-sm text-blue-700">
                             {membershipStatus.isPending
                                 ? "가입 승인 대기 중입니다."
@@ -539,7 +551,7 @@ export default function ViewPage({ params }: { params: Promise<{ id: string }> }
                     </div>
                 )}
                 {user && (
-                    <div className="px-4 pb-3">
+                    <div className="lg:hidden px-4 pb-3">
                         <div className="flex items-center gap-2">
                             <input
                                 type="text"
@@ -614,12 +626,16 @@ export default function ViewPage({ params }: { params: Promise<{ id: string }> }
             </div>
 
             <div className="p-6 flex flex-col gap-6">
-                {activeTab === "courts" && (
-                    <div className="flex-1 bg-white p-4 lg:p-6 rounded-lg shadow-md">
+                {/* 모니터처럼 가로 폭이 넓은 화면(lg 이상)에서는 진행 코트와 대기 게임을 절반씩 나눠 동시에 보여줍니다.
+                    좁은 화면에서는 기존처럼 하단 탭으로 선택한 화면만 보여줍니다. */}
+                <div className="flex flex-col lg:flex-row gap-6">
+                    <div
+                        className={`${activeTab === "courts" ? "flex" : "hidden"} lg:flex flex-col flex-1 lg:w-1/2 bg-white p-4 lg:p-6 rounded-lg shadow-md`}
+                    >
                         <h2 className="text-xl lg:text-2xl font-semibold mb-2 lg:mb-4 text-blue-600 border-b pb-2">
                             {clubName} 진행 중인 코트
                         </h2>
-                        <h2 className="text-sm lg:text-2xl mb-2 lg:mb-4 text-gray-500 border-b pb-2">
+                        <h2 className="lg:hidden text-sm mb-2 text-gray-500 border-b pb-2">
                             예상하는 승리자를 한명 혹은 두명을 선택하세요
                         </h2>
                         <div className="flex flex-col gap-2">
@@ -670,24 +686,28 @@ export default function ViewPage({ params }: { params: Promise<{ id: string }> }
                                                         court.p1,
                                                         court.p1 && selectedPlayers.includes(court.p1.id),
                                                         () => court.p1 && handlePlayerClick(court.p1),
+                                                        true,
                                                     )}
                                                     {renderPlayer(
                                                         court.p2,
                                                         court.p2 && selectedPlayers.includes(court.p2.id),
                                                         () => court.p2 && handlePlayerClick(court.p2),
+                                                        true,
                                                     )}
                                                     {renderPlayer(
                                                         court.p3,
                                                         court.p3 && selectedPlayers.includes(court.p3.id),
                                                         () => court.p3 && handlePlayerClick(court.p3),
+                                                        true,
                                                     )}
                                                     {renderPlayer(
                                                         court.p4,
                                                         court.p4 && selectedPlayers.includes(court.p4.id),
                                                         () => court.p4 && handlePlayerClick(court.p4),
+                                                        true,
                                                     )}
                                                 </div>
-                                                <div className="flex justify-end items-center gap-2 mt-1 pt-2 border-t border-gray-200">
+                                                <div className="lg:hidden flex justify-end items-center gap-2 mt-1 pt-2 border-t border-gray-200">
                                                     {court.matchId &&
                                                     (bettedMatchIds === null ||
                                                         bettedMatchIds.includes(court.matchId)) ? (
@@ -787,10 +807,10 @@ export default function ViewPage({ params }: { params: Promise<{ id: string }> }
                             })}
                         </div>
                     </div>
-                )}
 
-                {activeTab === "waitlist" && (
-                    <div className="flex-1 bg-white p-4 lg:p-6 rounded-lg shadow-md overflow-y-auto">
+                    <div
+                        className={`${activeTab === "waitlist" ? "flex" : "hidden"} lg:flex flex-col flex-1 lg:w-1/2 bg-white p-4 lg:p-6 rounded-lg shadow-md overflow-y-auto`}
+                    >
                         <h2 className="text-xl lg:text-2xl font-semibold mb-2 lg:mb-4 text-purple-600 border-b pb-2">
                             대기 게임 리스트
                         </h2>
@@ -824,7 +844,7 @@ export default function ViewPage({ params }: { params: Promise<{ id: string }> }
                             })}
                         </div>
                     </div>
-                )}
+                </div>
 
                 {activeTab === "players" && (
                     <div className="flex-1 bg-white p-4 lg:p-6 rounded-lg shadow-md">
@@ -856,7 +876,9 @@ export default function ViewPage({ params }: { params: Promise<{ id: string }> }
                                 return (
                                     <div
                                         key={entry.id}
-                                        className="flex items-center gap-3 bg-gray-50 p-2 rounded border border-gray-200"
+                                        // 클릭하면 해당 선수의 경기 기록 모달을 엽니다.
+                                        className="flex items-center gap-3 bg-gray-50 p-2 rounded border border-gray-200 cursor-pointer hover:bg-gray-100 transition-colors"
+                                        onClick={() => player && setHistoryModal({ isOpen: true, player })}
                                     >
                                         <div className="w-14 shrink-0">{renderPlayer(player)}</div>
                                         <div className="flex-1 flex flex-col gap-0.5">
@@ -874,6 +896,7 @@ export default function ViewPage({ params }: { params: Promise<{ id: string }> }
                                         {player && clubId !== null ? (
                                             <Link
                                                 href={`/home/${clubId}/viewPage/editRequest/${player.id}`}
+                                                onClick={(e) => e.stopPropagation()}
                                                 className="text-xs font-semibold text-gray-500 bg-white border border-gray-300 rounded px-2 py-1 whitespace-nowrap hover:bg-gray-100 hover:text-gray-700 transition-colors"
                                             >
                                                 수정요청
@@ -1096,6 +1119,12 @@ export default function ViewPage({ params }: { params: Promise<{ id: string }> }
                     </div>
                 </div>
             )}
+
+            <PlayerHistoryModal
+                isOpen={historyModal.isOpen}
+                onClose={() => setHistoryModal({ isOpen: false, player: null })}
+                player={historyModal.player}
+            />
 
             {/* 하단 네비게이션 바 */}
             <div className="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-50">
