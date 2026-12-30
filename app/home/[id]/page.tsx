@@ -110,8 +110,14 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
     const [selectedCell, setSelectedCell] = useState<number | null>(1);
     /** @type {(any | null)[]} 25칸의 대기 게임판 데이터. 각 셀에는 선수 정보 또는 null이 저장됩니다. */
     const [gridData, setGridData] = useState<(any | null)[]>(Array(WAIT_GRID_SIZE).fill(null));
-    /** @type {Record<number, number>} 선수별로 오늘 대기 게임판에 들어간 누적 횟수 (입장 명단 색 표시에 사용) */
-    const [waitEntryCounts, setWaitEntryCounts] = useState<Record<number, number>>({});
+    /** @type {Record<number, number>} 선수별로 지금 대기 게임판에 올라가 있는 횟수 (입장 명단 색 표시에 사용) */
+    const gridEntryCounts = useMemo(() => {
+        const counts: Record<number, number> = {};
+        gridData.forEach((p) => {
+            if (p) counts[p.id] = (counts[p.id] ?? 0) + 1;
+        });
+        return counts;
+    }, [gridData]);
     /** @type {number} 클럽의 총 코트 수 */
     const [howManyCourts, setHowManyCourts] = useState<number>(0);
     /** @type {number} 다음 게임이 배정될 코트 인덱스 (0-based) */
@@ -461,9 +467,6 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
         const newGridData = [...gridData];
         newGridData[selectedCell] = updatedPlayer;
         setGridData(newGridData);
-
-        // 선수가 대기 게임판에 들어간 누적 횟수를 1 증가 (입장 명단 색 표시에 사용)
-        setWaitEntryCounts((prev) => ({ ...prev, [player.id]: (prev[player.id] ?? 0) + 1 }));
 
         // 대기 명단에서 선수의 클릭 시간을 업데이트하여 순서를 조정
         setWaitPlayerList((prev) => {
@@ -944,7 +947,7 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
                 nameCharIndex={nameCharIndex}
                 onEdit={(player) => setEditModal({ isOpen: true, player })}
                 onHistoryClick={handleHistoryClick}
-                waitEntryCounts={waitEntryCounts}
+                gridEntryCounts={gridEntryCounts}
             />
 
             <GameResultModal

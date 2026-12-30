@@ -20,7 +20,7 @@ import { ZODIAC_STYLE } from "@/lib/zodiac";
  * @param {number} props.nameCharIndex - 이름 정렬 시 기준 글자 위치 (0: 첫번째 글자, 1: 두번째 글자)
  * @param {(player: any) => void} props.onEdit - 선수 정보 수정 모달 열기 함수
  * @param {(player: any) => void} props.onHistoryClick - 선수 경기 기록 모달 열기 함수
- * @param {Record<number, number>} props.waitEntryCounts - 선수별로 오늘 대기 게임판에 들어간 누적 횟수
+ * @param {Record<number, number>} props.gridEntryCounts - 선수별로 지금 대기 게임판에 올라가 있는 횟수
  */
 export default function RightSection({
     waitPlayerList = [],
@@ -32,7 +32,7 @@ export default function RightSection({
     nameCharIndex = 0,
     onEdit,
     onHistoryClick,
-    waitEntryCounts = {},
+    gridEntryCounts = {},
 }: {
     waitPlayerList?: any[];
     onExit?: (id: number) => void;
@@ -43,7 +43,7 @@ export default function RightSection({
     nameCharIndex?: number;
     onEdit?: (player: any) => void;
     onHistoryClick?: (player: any) => void;
-    waitEntryCounts?: Record<number, number>;
+    gridEntryCounts?: Record<number, number>;
 }) {
     /** @type {Date} 현재 시간을 저장하는 상태. 1분마다 업데이트되어 경과 시간을 다시 계산합니다. */
     const [now, setNow] = useState(new Date());
@@ -127,19 +127,32 @@ export default function RightSection({
                                 court.p4?.id === player.id),
                     );
 
-                    // 오늘 대기 게임판에 들어간 누적 횟수가 많을수록 더 진한 핑크색으로 표시
-                    const entryCount = waitEntryCounts[player.id] ?? 0;
-                    const PINK_SHADE_BY_ENTRY_COUNT = ["bg-white", "bg-pink-200", "bg-pink-300", "bg-pink-400", "bg-pink-500"];
-                    const pinkShade = PINK_SHADE_BY_ENTRY_COUNT[Math.min(entryCount, PINK_SHADE_BY_ENTRY_COUNT.length - 1)];
+                    // 지금 대기 게임판에 이 선수가 올라가 있는 칸 수
+                    const entryCount = gridEntryCounts[player.id] ?? 0;
+
+                    // 게임 중이면 녹색 계열(4단계), 아니면서 대기판에 있으면 핑크 계열(4단계).
+                    // 각 계열의 진하기는 "지금 대기판에 동시에 올라가 있는 칸 수"로 결정(칸 수가 많을수록 진하게).
+                    const GREEN_SHADES = ["bg-green-300", "bg-green-400", "bg-green-500", "bg-green-600"];
+                    const PINK_SHADES = ["bg-pink-200", "bg-pink-300", "bg-pink-400", "bg-pink-500"];
+
+                    let bgClass = "bg-white";
+                    if (isPlaying) {
+                        bgClass = GREEN_SHADES[Math.min(entryCount, GREEN_SHADES.length - 1)];
+                    } else if (entryCount > 0) {
+                        bgClass = PINK_SHADES[Math.min(entryCount - 1, PINK_SHADES.length - 1)];
+                    }
+                    // 배경이 진한 색(4단계 중 뒤쪽 2단계)일 때는 글자를 밝은 색으로 바꿔 대비를 확보합니다.
+                    const isDarkBg =
+                        bgClass === "bg-green-500" ||
+                        bgClass === "bg-green-600" ||
+                        bgClass === "bg-pink-400" ||
+                        bgClass === "bg-pink-500";
 
                     return (
                         <div
                             key={player.id}
-                            // 선수의 상태(대기판 누적 입장 횟수, 게임 중인지)에 따라 배경색을 다르게 표시
-                            // 코트에서 게임 중이면 녹색을 우선 표시
-                            className={`relative p-2 rounded shadow flex justify-between items-center cursor-pointer hover:bg-gray-50 ${
-                                isPlaying ? "bg-green-300" : pinkShade
-                            }`}
+                            // 선수의 상태(게임 중인지, 대기판에 올라가 있는지)에 따라 배경색을 다르게 표시
+                            className={`relative p-2 rounded shadow flex justify-between items-center cursor-pointer ${bgClass}`}
                             onClick={() => onPlayerClick?.(player)}
                         >
                             <button
@@ -176,12 +189,14 @@ export default function RightSection({
                                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                         <span
                                             className={`font-bold text-sm whitespace-nowrap ${
-                                                player.gender === "woman" ? "text-pink-500" : "text-black"
+                                                isDarkBg ? "text-white" : player.gender === "woman" ? "text-pink-900" : "text-black"
                                             }`}
                                         >
                                             {player.name}
                                         </span>
-                                        <span className="text-sm text-gray-500 whitespace-nowrap">
+                                        <span
+                                            className={`text-sm whitespace-nowrap ${isDarkBg ? "text-white/90" : "text-gray-500"}`}
+                                        >
                                             {getLastGameElapsedTime(player.gameDatas)}
                                         </span>
                                         {player.isJoinLeague && (
@@ -190,7 +205,9 @@ export default function RightSection({
                                             </span>
                                         )}
                                     </div>
-                                    <span className="text-sm text-gray-500 whitespace-nowrap">
+                                    <span
+                                        className={`text-sm whitespace-nowrap ${isDarkBg ? "text-white/90" : "text-gray-500"}`}
+                                    >
                                         {player.age} • {player.grade}조 • {getTodayGameCount(player.gameDatas)}경기
                                     </span>
                                 </div>
