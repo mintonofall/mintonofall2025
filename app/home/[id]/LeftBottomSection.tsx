@@ -55,7 +55,7 @@ export default function LeftBottomSection({
                         <div
                             key={index}
                             // 첫 번째 열(게임 시작 버튼)과 선택된 셀은 다른 배경색을 가짐 (border 클래스 제거)
-                            className={`flex items-center justify-center relative ${
+                            className={`flex items-center justify-center relative transition-colors duration-200 ${
                                 index % 5 === 0 ? "bg-gray-200" : selectedCell === index ? "bg-blue-200" : "bg-pink-100"
                             }`}
                             onClick={() => {
@@ -78,62 +78,71 @@ export default function LeftBottomSection({
                                 >
                                     게임 시작
                                 </button>
-                            ) : gridData[index] ? (
-                                <>
-                                    <div className="flex flex-row items-center justify-start w-full h-full min-h-0 overflow-hidden p-1 pl-2 pr-4">
-                                        <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden shrink-0 mr-2">
-                                            {gridData[index].avater ? (
-                                                <img
-                                                    src={
-                                                        gridData[index].avater?.startsWith("https://imagedelivery.net/")
-                                                            ? `${gridData[index].avater}/avatar`
-                                                            : gridData[index].avater
-                                                    }
-                                                    alt={gridData[index].name}
-                                                    className="w-full h-full object-cover"
-                                                />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-gray-400 text-[10px]">
-                                                    No
-                                                </div>
-                                            )}
-                                        </div>
-                                        {/* 선수 정보 (이름, 나이, 급수, 경기 수 등) */}
-                                        <div className="text-left leading-tight min-w-0 flex-1">
-                                            <div className="flex items-center gap-1 w-full min-w-0">
-                                                <span className="font-bold text-sm truncate min-w-0 flex-1">
-                                                    {gridData[index].name}
-                                                </span>
-                                                {gridData[index].isJoinLeague && (
-                                                    <span className="px-1 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold whitespace-nowrap shrink-0">
-                                                        리그참가
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <span className="text-xs text-gray-500 block truncate">
-                                                {gridData[index].age} • {gridData[index].grade}조
-                                            </span>
-                                            <span className="text-xs text-blue-600 font-bold block truncate">
-                                                {getTodayGameCount(gridData[index].gameDatas)}경기
-                                            </span>
-                                        </div>
-                                    </div>
-                                    {/* isSaved가 true일 때만 제거 버튼 표시 (DB에 저장된 항목) */}
-                                    {gridData[index].isSaved && (
-                                        <button
-                                            className="absolute top-0 right-0 text-red-500 hover:text-red-700 p-0.5 leading-none"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                onRemovePlayer?.(index);
-                                            }}
-                                        >
-                                            <span className="text-xs font-bold">✕</span>
-                                        </button>
-                                    )}
-                                </>
                             ) : (
-                                // 빈 셀
-                                ""
+                                // 선수가 바뀌거나(교체) 비워질 때마다 key가 달라져 애니메이션이 다시 재생됩니다.
+                                <div
+                                    key={gridData[index]?.id ?? "empty"}
+                                    className={`relative w-full h-full flex items-center justify-center ${
+                                        gridData[index] ? "anim-pop-in" : "anim-fade-in"
+                                    }`}
+                                >
+                                    {gridData[index] && (
+                                        <>
+                                            <div className="flex flex-row items-center justify-start w-full h-full min-h-0 overflow-hidden p-1 pl-2 pr-4">
+                                                <div className="w-10 h-10 rounded-full bg-gray-200 overflow-hidden shrink-0 mr-2">
+                                                    {gridData[index].avater ? (
+                                                        <img
+                                                            src={
+                                                                gridData[index].avater?.startsWith(
+                                                                    "https://imagedelivery.net/",
+                                                                )
+                                                                    ? `${gridData[index].avater}/avatar`
+                                                                    : gridData[index].avater
+                                                            }
+                                                            alt={gridData[index].name}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <div className="w-full h-full flex items-center justify-center text-gray-400 text-[10px]">
+                                                            No
+                                                        </div>
+                                                    )}
+                                                </div>
+                                                {/* 선수 정보 (이름, 나이, 급수, 경기 수 등) */}
+                                                <div className="text-left leading-tight min-w-0 flex-1">
+                                                    <div className="flex items-center gap-1 w-full min-w-0">
+                                                        <span className="font-bold text-sm truncate min-w-0 flex-1">
+                                                            {gridData[index].name}
+                                                        </span>
+                                                        {gridData[index].isJoinLeague && (
+                                                            <span className="px-1 py-0.5 rounded bg-indigo-100 text-indigo-700 text-[10px] font-bold whitespace-nowrap shrink-0">
+                                                                리그참가
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <span className="text-xs text-gray-500 block truncate">
+                                                        {gridData[index].age} • {gridData[index].grade}조
+                                                    </span>
+                                                    <span className="text-xs text-blue-600 font-bold block truncate">
+                                                        {getTodayGameCount(gridData[index].gameDatas)}경기
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            {/* isSaved가 true일 때만 제거 버튼 표시 (DB에 저장된 항목) */}
+                                            {gridData[index].isSaved && (
+                                                <button
+                                                    className="absolute top-0 right-0 text-red-500 hover:text-red-700 p-0.5 leading-none"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        onRemovePlayer?.(index);
+                                                    }}
+                                                >
+                                                    <span className="text-xs font-bold">✕</span>
+                                                </button>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
                             )}
                         </div>
                     );

@@ -48,6 +48,11 @@ export default function RightSection({
     /** @type {Date} 현재 시간을 저장하는 상태. 1분마다 업데이트되어 경과 시간을 다시 계산합니다. */
     const [now, setNow] = useState(new Date());
 
+    /** @type {number | null} 클릭되어 대기판으로 내려가는 애니메이션이 재생 중인 선수 id */
+    const [exitingPlayerId, setExitingPlayerId] = useState<number | null>(null);
+    // 애니메이션 재생 시간(ms). 이 시간이 지난 뒤에 실제 입장 처리(onPlayerClick)를 호출합니다.
+    const EXIT_ANIMATION_MS = 220;
+
     /**
      * 1분마다 현재 시간을 업데이트하는 `useEffect`
      */
@@ -148,12 +153,24 @@ export default function RightSection({
                         bgClass === "bg-pink-400" ||
                         bgClass === "bg-pink-500";
 
+                    const isExiting = exitingPlayerId === player.id;
+
                     return (
                         <div
                             key={player.id}
                             // 선수의 상태(게임 중인지, 대기판에 올라가 있는지)에 따라 배경색을 다르게 표시
-                            className={`relative p-2 rounded shadow flex justify-between items-center cursor-pointer ${bgClass}`}
-                            onClick={() => onPlayerClick?.(player)}
+                            // 클릭하면 바로 사라지는 대신 아래로 내려가며 옅어지는 애니메이션을 보여준 뒤 실제로 처리합니다.
+                            className={`relative p-2 rounded shadow flex justify-between items-center cursor-pointer transition-all duration-200 ease-in ${bgClass} ${
+                                isExiting ? "opacity-0 translate-y-6" : "opacity-100 translate-y-0"
+                            }`}
+                            onClick={() => {
+                                if (!onPlayerClick || isExiting) return;
+                                setExitingPlayerId(player.id);
+                                setTimeout(() => {
+                                    onPlayerClick(player);
+                                    setExitingPlayerId(null);
+                                }, EXIT_ANIMATION_MS);
+                            }}
                         >
                             <button
                                 // 퇴장 버튼

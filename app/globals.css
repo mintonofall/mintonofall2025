@@ -171,3 +171,58 @@ body {
     /* 좁은 flex/grid 컨테이너에서 한글이 글자 단위로 쪼개져 줄바꿈되는 것을 방지합니다. */
     word-break: keep-all;
 }
+
+/*
+ * 선수 입장/코트 진입/취소/교체 등 상태가 바뀔 때 쓰는 공통 애니메이션.
+ * 해당 요소에 key를 바꿔 리마운트시키면 아래 애니메이션이 다시 재생됩니다.
+ */
+@keyframes pop-in {
+    0% {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes fade-in {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+@keyframes shake-x {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    20% {
+        transform: translateX(-4px);
+    }
+    40% {
+        transform: translateX(4px);
+    }
+    60% {
+        transform: translateX(-3px);
+    }
+    80% {
+        transform: translateX(3px);
+    }
+}
+
+.anim-pop-in {
+    animation: pop-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.anim-fade-in {
+    animation: fade-in 0.3s ease-out;
+}
+
+.anim-cancel-shake {
+    animation: shake-x 0.3s ease-in-out;
+}

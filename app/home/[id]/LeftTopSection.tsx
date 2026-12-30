@@ -104,13 +104,17 @@ export default function LeftTopSection({
 
                     return (
                         <div
-                            key={index}
+                            // 게임이 시작/취소/종료되어 courtData 유무(gameId)가 바뀔 때마다 리마운트되어
+                            // 아래 애니메이션(진입: pop-in, 취소/종료: fade-in)이 다시 재생됩니다.
+                            key={`${index}-${courtData?.gameId ?? "empty"}`}
                             // courtPointer와 인덱스가 일치하는 코트(다음에 게임이 배정될 코트)는 다른 배경색으로 강조
                             // courtData가 있을 땐 상단 헤더/하단 버튼을 shrink-0으로 고정하고 가운데 아바타 영역만
                             // flex-1로 줄어들게 하여, 칸이 좁아도 헤더와 버튼이 절대 짤리지 않도록 합니다.
-                            className={`relative flex-1 flex flex-col items-center ${courtData ? "justify-start" : "justify-center"} rounded shadow-sm cursor-pointer overflow-hidden ${
+                            className={`relative flex-1 flex flex-col items-center ${courtData ? "justify-start" : "justify-center"} rounded shadow-sm cursor-pointer overflow-hidden transition-colors duration-200 ${
                                 isTwoRows ? "p-0" : "p-2"
-                            } ${courtPointer === index ? "bg-green-500" : "bg-white"}`}
+                            } ${courtPointer === index ? "bg-green-500" : "bg-white"} ${
+                                courtData ? "anim-pop-in" : "anim-fade-in"
+                            }`}
                             onClick={() => setCourtPointer(index)}
                         >
                             {/* 리그 게임일 경우 '리그게임' 배지 표시 */}
