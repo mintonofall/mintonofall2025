@@ -163,76 +163,80 @@ export default function LeftTopSection({
                                             </span>
                                         </button>
                                     )}
-                                    {/* 게임에 참여 중인 선수 표시.
-                                        칸의 실제 높이가 부족(세로 해상도 부족)하면 사진 없이 이름/급수만 크게 표시하고,
-                                        충분하면 사진+이름을 겹쳐서 표시합니다 (isCompact: 실측 높이 기준). */}
-                                    <div
-                                        className={
-                                            isTwoRows
-                                                ? "flex-1 min-h-0 flex flex-row justify-center items-stretch w-full gap-0"
-                                                : "flex-1 min-h-0 grid grid-cols-2 grid-rows-2 w-full gap-2 mt-2 px-2"
-                                        }
-                                    >
-                                        {[courtData.p1, courtData.p2, courtData.p3, courtData.p4].map(
-                                            (player, playerIndex) => {
-                                                if (isCompact) {
+                                    {/* 게임에 참여 중인 선수 표시 + 경기완료 버튼을 가로로 배치.
+                                        버튼을 하단이 아닌 오른쪽에 둬서 사진 영역의 세로 공간이 줄어들지 않게 합니다. */}
+                                    <div className="flex-1 min-h-0 flex flex-row w-full gap-1">
+                                        {/* 칸의 실제 높이가 부족(세로 해상도 부족)하면 사진 없이 이름/급수만 크게 표시하고,
+                                            충분하면 사진+이름을 겹쳐서 표시합니다 (isCompact: 실측 높이 기준). */}
+                                        <div
+                                            className={
+                                                isTwoRows
+                                                    ? "flex-1 min-h-0 min-w-0 flex flex-row justify-center items-stretch gap-0"
+                                                    : "flex-1 min-h-0 min-w-0 grid grid-cols-2 grid-rows-2 gap-2 mt-2 px-2"
+                                            }
+                                        >
+                                            {[courtData.p1, courtData.p2, courtData.p3, courtData.p4].map(
+                                                (player, playerIndex) => {
+                                                    if (isCompact) {
+                                                        return (
+                                                            <div
+                                                                key={playerIndex}
+                                                                className={`flex-1 min-w-0 flex flex-col items-center justify-center ${
+                                                                    isTwoRows && playerIndex > 0 ? "border-l border-black/10" : ""
+                                                                }`}
+                                                            >
+                                                                <span
+                                                                    className={`w-full min-w-0 font-bold text-center truncate leading-tight text-lg ${
+                                                                        courtPointer === index ? "text-white" : "text-gray-800"
+                                                                    }`}
+                                                                >
+                                                                    {player?.name}
+                                                                </span>
+                                                            </div>
+                                                        );
+                                                    }
+                                                    const avatarSrc = getAvatarSrc(player);
                                                     return (
                                                         <div
                                                             key={playerIndex}
-                                                            className={`flex-1 min-w-0 flex flex-col items-center justify-center ${
-                                                                isTwoRows && playerIndex > 0 ? "border-l border-black/10" : ""
-                                                            }`}
+                                                            className="relative h-full aspect-square max-w-full min-w-0 min-h-0 mx-auto rounded-lg bg-gray-200 overflow-hidden flex items-center justify-center"
                                                         >
-                                                            <span
-                                                                className={`w-full min-w-0 font-bold text-center truncate leading-tight text-lg ${
-                                                                    courtPointer === index ? "text-white" : "text-gray-800"
-                                                                }`}
-                                                            >
+                                                            {avatarSrc ? (
+                                                                <img
+                                                                    src={avatarSrc}
+                                                                    alt={player?.name}
+                                                                    className="w-full h-full object-cover"
+                                                                />
+                                                            ) : (
+                                                                <span className="text-[9px] text-gray-400">No</span>
+                                                            )}
+                                                            {/* 이름표: 사진 하단에 겹쳐서 표시 */}
+                                                            <span className="absolute bottom-0 left-0 right-0 bg-black/50 text-white font-bold text-center truncate leading-tight px-0.5 text-[10px]">
                                                                 {player?.name}
                                                             </span>
                                                         </div>
                                                     );
-                                                }
-                                                const avatarSrc = getAvatarSrc(player);
-                                                return (
-                                                    <div
-                                                        key={playerIndex}
-                                                        className="relative h-full aspect-square max-w-full min-w-0 min-h-0 mx-auto rounded-lg bg-gray-200 overflow-hidden flex items-center justify-center"
-                                                    >
-                                                        {avatarSrc ? (
-                                                            <img
-                                                                src={avatarSrc}
-                                                                alt={player?.name}
-                                                                className="w-full h-full object-cover"
-                                                            />
-                                                        ) : (
-                                                            <span className="text-[9px] text-gray-400">No</span>
-                                                        )}
-                                                        {/* 이름표: 사진 하단에 겹쳐서 표시 */}
-                                                        <span className="absolute bottom-0 left-0 right-0 bg-black/50 text-white font-bold text-center truncate leading-tight px-0.5 text-[10px]">
-                                                            {player?.name}
-                                                        </span>
-                                                    </div>
-                                                );
-                                            },
+                                                },
+                                            )}
+                                        </div>
+                                        {!courtData.isLoading && (
+                                            // 경기완료 버튼: 사진 영역 오른쪽에 세로로 길게 배치
+                                            <button
+                                                className={`shrink-0 self-stretch flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white font-bold rounded shadow-sm transition-colors z-10 ${
+                                                    isTwoRows ? "w-5 text-[9px]" : "w-8 text-xs"
+                                                }`}
+                                                style={{ writingMode: "vertical-rl" }}
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    setCourtPointer(index);
+                                                    onGameEnd?.(index);
+                                                }}
+                                            >
+                                                경기완료
+                                            </button>
                                         )}
                                     </div>
-                                    {!courtData.isLoading && (
-                                        // 경기완료 버튼: 코트 카드 하단에 배치
-                                        <button
-                                            className={`shrink-0 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded shadow-sm transition-colors z-10 ${
-                                                isTwoRows ? "mt-0.5 mb-0.5 px-2 py-0.5 text-[10px]" : "mt-2 px-3 py-1 text-xs"
-                                            }`}
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                setCourtPointer(index);
-                                                onGameEnd?.(index);
-                                            }}
-                                        >
-                                            경기완료
-                                        </button>
-                                    )}
                                 </>
                             )}
                         </div>

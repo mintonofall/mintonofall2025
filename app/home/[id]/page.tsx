@@ -1139,20 +1139,48 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
                             </div>
                             <input
                                 type="text"
-                                placeholder="이름 검색"
+                                placeholder="이름 검색 (띄어쓰기하면 일치하는 선수 자동 선택)"
                                 className="w-full p-2 mb-4 border border-gray-300 rounded"
                                 value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
+                                onChange={(e) => {
+                                    const value = e.target.value;
+                                    // 띄어쓰기를 입력하면, 그 직전까지 입력한 검색어와 일치하는 선수를
+                                    // 자동으로 선택(체크)하고 검색어를 비워 다음 선수를 이어서 검색할 수 있게 합니다.
+                                    if (value.endsWith(" ")) {
+                                        const term = value.trim();
+                                        if (term.length > 0) {
+                                            const matchedIds = players
+                                                .filter(
+                                                    (player) =>
+                                                        player.name.toLowerCase().includes(term.toLowerCase()) ||
+                                                        getChosung(player.name).includes(term),
+                                                )
+                                                .map((player) => player.id);
+                                            if (matchedIds.length > 0) {
+                                                setSelectedPlayerIds((prev) => [
+                                                    ...prev,
+                                                    ...matchedIds.filter((id) => !prev.includes(id)),
+                                                ]);
+                                            }
+                                        }
+                                        setSearchTerm("");
+                                        return;
+                                    }
+                                    setSearchTerm(value);
+                                }}
                             />
                         </div>
                         <div className="flex flex-col gap-2 overflow-y-auto px-6 pb-6">
                             {players
                                 .filter((player) => {
                                     const name = player.name;
-                                    const search = searchTerm;
-                                    return (
-                                        name.toLowerCase().includes(search.toLowerCase()) ||
-                                        getChosung(name).includes(search)
+                                    // 띄어쓰기로 여러 검색어(초성/이름 섞어서)를 입력하면 그 중 하나라도 일치하는 선수를 모두 보여줌
+                                    const terms = searchTerm.split(/\s+/).filter((t) => t.length > 0);
+                                    if (terms.length === 0) return true;
+                                    return terms.some(
+                                        (term) =>
+                                            name.toLowerCase().includes(term.toLowerCase()) ||
+                                            getChosung(name).includes(term),
                                     );
                                 })
                                 .sort((a, b) => a.name.localeCompare(b.name))
