@@ -1086,7 +1086,12 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
             <div className="fixed bottom-4 right-4">
                 <button
                     className="bg-blue-500 text-white rounded-full w-12 h-12 flex items-center justify-center shadow-lg hover:bg-blue-600 transition-colors"
-                    onClick={() => setShowPlayerList(true)}
+                    onClick={() => {
+                        // 이전에 열었을 때 선택/검색했던 상태가 남아있지 않도록 새로 열 때마다 초기화합니다.
+                        setSelectedPlayerIds([]);
+                        setSearchTerm("");
+                        setShowPlayerList(true);
+                    }}
                 >
                     <span className="text-3xl pb-1">+</span>
                 </button>
@@ -1100,6 +1105,7 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
                             onClick={() => {
                                 setShowPlayerList(false);
                                 setSelectedPlayerIds([]);
+                                setSearchTerm("");
                             }}
                         >
                             <span className="text-2xl">×</span>
@@ -1117,6 +1123,7 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
                                                 );
                                                 enterPlayers(playersToEnter);
                                                 setSelectedPlayerIds([]);
+                                                setSearchTerm("");
                                                 setShowPlayerList(false);
                                             }}
                                         >
@@ -1130,6 +1137,7 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
                                                 setAddModalOpen(true);
                                                 setShowPlayerList(false);
                                                 setSelectedPlayerIds([]);
+                                                setSearchTerm("");
                                             }}
                                         >
                                             선수 추가
@@ -1149,11 +1157,14 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
                                     if (value.endsWith(" ")) {
                                         const term = value.trim();
                                         if (term.length > 0) {
+                                            // 부분 일치(includes)로 매칭하면 전혀 다른 사람의 초성/이름에 우연히
+                                            // 포함되어 엉뚱한 선수가 함께 선택되는 문제가 있어, 자동 선택은
+                                            // 이름 전체 또는 초성 전체가 정확히 일치할 때만 수행합니다.
                                             const matchedIds = players
                                                 .filter(
                                                     (player) =>
-                                                        player.name.toLowerCase().includes(term.toLowerCase()) ||
-                                                        getChosung(player.name).includes(term),
+                                                        player.name.toLowerCase() === term.toLowerCase() ||
+                                                        getChosung(player.name) === term,
                                                 )
                                                 .map((player) => player.id);
                                             if (matchedIds.length > 0) {
@@ -1212,6 +1223,7 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
                                                 enterPlayers([player]);
                                                 setShowPlayerList(false);
                                                 setSelectedPlayerIds([]);
+                                                setSearchTerm("");
                                             }}
                                         >
                                             <div className="w-12 h-12 rounded-full bg-gray-200 overflow-hidden flex-shrink-0">
