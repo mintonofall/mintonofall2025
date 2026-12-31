@@ -141,7 +141,7 @@ export default function LeftTopSection({
                                     // 코트가 비어있으면 'Court N', 게임 중이면 경과 시간 표시
                                     className={`font-bold ${isTwoRows ? "text-[9px]" : "text-lg"} ${courtPointer === index ? "text-white" : "text-gray-600"}`}
                                 >
-                                    {courtData ? getElapsedTime(courtData.startTime) : `Court ${index + 1}`}
+                                    {courtData ? getElapsedTime(courtData.startTime) : "COURT"}
                                 </span>
                             </div>
                             {courtData && (
