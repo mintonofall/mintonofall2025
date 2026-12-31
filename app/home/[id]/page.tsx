@@ -6,7 +6,7 @@
  * @author Treebird
  * @date 2024-07-16
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
     getClub,
@@ -101,6 +101,17 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
     const [searchTerm, setSearchTerm] = useState("");
     /** @type {number[]} 전체 선수 목록에서 체크박스로 선택된 선수 id 목록 */
     const [selectedPlayerIds, setSelectedPlayerIds] = useState<number[]>([]);
+    /** @type {string | null} 띄어쓰기 자동 선택 결과를 알려주는 안내 문구.
+     * 모바일에서 키보드가 화면 절반을 가려 목록이 안 보일 때도 선택 결과를 확인할 수 있도록
+     * 검색창 바로 아래(키보드 위쪽)에 잠깐 표시됩니다. */
+    const [searchFeedback, setSearchFeedback] = useState<string | null>(null);
+    const searchFeedbackTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    /** 안내 문구를 잠깐 띄웠다가 자동으로 지웁니다. */
+    const showSearchFeedback = (message: string) => {
+        if (searchFeedbackTimeoutRef.current) clearTimeout(searchFeedbackTimeoutRef.current);
+        setSearchFeedback(message);
+        searchFeedbackTimeoutRef.current = setTimeout(() => setSearchFeedback(null), 1800);
+    };
     /** @type {any[]} 현재 입장한 대기 선수 목록 */
     const [waitPlayerList, setWaitPlayerList] = useState<any[]>([]);
     /** @type {boolean} 데이터 로딩 상태 */
@@ -1099,7 +1110,7 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
 
             {showPlayerList && (
                 <div className="fixed inset-0 bg-black/50 z-50">
-                    <div className="absolute top-10 right-10 bg-white rounded-lg w-96 max-h-[80vh] flex flex-col">
+                    <div className="absolute top-2 right-2 left-2 sm:left-auto sm:top-10 sm:right-10 bg-white rounded-lg w-auto sm:w-96 max-h-[75vh] sm:max-h-[80vh] flex flex-col">
                         <button
                             className="absolute top-2 right-2 text-gray-500 hover:text-gray-700"
                             onClick={() => {
@@ -1173,17 +1184,28 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
                                                               player.name.toLowerCase().includes(term.toLowerCase()) ||
                                                               getChosung(player.name).includes(term),
                                                       );
-                                            const matchedIds =
+                                            const matched =
                                                 exactMatches.length > 0
-                                                    ? partialMatches.map((player) => player.id)
+                                                    ? partialMatches
                                                     : partialMatches.length === 1
-                                                      ? [partialMatches[0].id]
+                                                      ? [partialMatches[0]]
                                                       : [];
-                                            if (matchedIds.length > 0) {
+                                            if (matched.length > 0) {
                                                 setSelectedPlayerIds((prev) => [
                                                     ...prev,
-                                                    ...matchedIds.filter((id) => !prev.includes(id)),
+                                                    ...matched.map((p) => p.id).filter((id) => !prev.includes(id)),
                                                 ]);
+                                                // 모바일에서 키보드가 목록을 가려도 검색창 바로 아래에서
+                                                // 누가 선택됐는지 바로 확인할 수 있게 안내합니다.
+                                                showSearchFeedback(`✓ ${matched.map((p) => p.name).join(", ")} 선택됨`);
+                                            } else if (partialMatches.length > 1) {
+                                                showSearchFeedback(
+                                                    `동명이인 ${partialMatches.length}명이라 선택 안 함: ${partialMatches
+                                                        .map((p) => p.name)
+                                                        .join(", ")}`,
+                                                );
+                                            } else {
+                                                showSearchFeedback(`'${term}'과 일치하는 선수 없음`);
                                             }
                                         }
                                         setSearchTerm("");
@@ -1192,6 +1214,11 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
                                     setSearchTerm(value);
                                 }}
                             />
+                            {searchFeedback && (
+                                <div className="mb-4 px-3 py-2 rounded bg-gray-800 text-white text-sm">
+                                    {searchFeedback}
+                                </div>
+                            )}
                         </div>
                         <div className="flex flex-col gap-2 overflow-y-auto px-6 pb-6">
                             {players
