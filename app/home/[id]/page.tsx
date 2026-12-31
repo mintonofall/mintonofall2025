@@ -1157,16 +1157,28 @@ export default function TestPage({ params }: { params: Promise<{ id: string }> }
                                     if (value.endsWith(" ")) {
                                         const term = value.trim();
                                         if (term.length > 0) {
-                                            // 부분 일치(includes)로 매칭하면 전혀 다른 사람의 초성/이름에 우연히
-                                            // 포함되어 엉뚱한 선수가 함께 선택되는 문제가 있어, 자동 선택은
-                                            // 이름 전체 또는 초성 전체가 정확히 일치할 때만 수행합니다.
-                                            const matchedIds = players
-                                                .filter(
-                                                    (player) =>
-                                                        player.name.toLowerCase() === term.toLowerCase() ||
-                                                        getChosung(player.name) === term,
-                                                )
-                                                .map((player) => player.id);
+                                            // 이름/초성이 정확히 일치하는 선수를 우선 찾고,
+                                            // 정확히 일치하는 사람이 없을 때는 부분 일치(includes)로 찾되,
+                                            // 그 결과가 단 한 명일 때만 선택합니다(여러 명이면 동명이인/오매칭 우려로 선택하지 않음).
+                                            const exactMatches = players.filter(
+                                                (player) =>
+                                                    player.name.toLowerCase() === term.toLowerCase() ||
+                                                    getChosung(player.name) === term,
+                                            );
+                                            const partialMatches =
+                                                exactMatches.length > 0
+                                                    ? exactMatches
+                                                    : players.filter(
+                                                          (player) =>
+                                                              player.name.toLowerCase().includes(term.toLowerCase()) ||
+                                                              getChosung(player.name).includes(term),
+                                                      );
+                                            const matchedIds =
+                                                exactMatches.length > 0
+                                                    ? partialMatches.map((player) => player.id)
+                                                    : partialMatches.length === 1
+                                                      ? [partialMatches[0].id]
+                                                      : [];
                                             if (matchedIds.length > 0) {
                                                 setSelectedPlayerIds((prev) => [
                                                     ...prev,
